@@ -1,0 +1,6 @@
+{
+  "permissions": {
+    "allow": ["Bash(python:*)", "Bash(py:*)", "Bash(pytest:*)", "Bash(pip:*)", "Bash(ffmpeg:*)", "Bash(git:*)"],
+    "deny": ["Bash(curl:*)", "Bash(wget:*)"]
+  }
+}

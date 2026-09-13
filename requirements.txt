@@ -1,0 +1,25 @@
+# Install torch FIRST, with a CUDA build that supports sm_75 (Turing):
+#   pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu126
+# Then:
+#   pip install -r requirements.txt
+#
+# cu126, not cu124: the cu124 index stops at torch 2.6.0. Current torch (2.14)
+# only ships there. sm_75 is supported - the sm_75 complaints online are ARM builds.
+#
+# If a CPU-only torch is already installed, "pip install torch --index-url <cuda>"
+# does NOTHING ("Requirement already satisfied") and everything silently runs on
+# the CPU. Uninstall first. scripts/setup.ps1 handles this.
+#
+# Verify the BUILD TAG, not just that it imports:
+#   python -c "import torch; print(torch.__version__, torch.version.cuda)"
+#   -> want "2.14.0+cu126 12.6", not "2.14.0+cpu None"
+
+nemo_toolkit[asr]     # Parakeet-TDT-0.6B-v2
+pyannote.audio        # 3.1 diarization - needs a free HF account + model terms accepted
+pyyaml                # reads config/style_rules.yaml
+pytest
+
+# Not installed, deliberately. See docs/decisions.md:
+#   faster-whisper   D-02  second ASR opinion, only if word errors dominate
+#   whisperx         D-03  forced alignment - Parakeet gives word timestamps natively
+#   streamlit        D-04  review UI is a static HTML file

@@ -1,0 +1,178 @@
+# Transcript formatting rules — the single source of truth for formatting.
+# src/rules.py reads this; nothing formatting-related is hardcoded in Python.
+# See docs/decisions.md D-07.
+#
+# Every value here traces to docs/rev_style_guide.md. Per-job overrides go in a
+# copy of this file passed with --rules, never edited into these defaults
+# (style guide §9).
+
+# ---------------------------------------------------------------------------
+# NON-VERBATIM IS REV'S DEFAULT STYLE.
+# A verbatim job delivered in default style scores 1/1. Flip this to true ONLY
+# when the job explicitly says verbatim. Style guide §1.
+# ---------------------------------------------------------------------------
+verbatim: false
+
+non_verbatim:
+  # Removed when verbatim: false. Single tokens only — multi-word hedges like
+  # "you know" and "I mean" are left alone, they are too often meaningful.
+  filler_words: [um, uh, umm, uhh, erm, er, ah, eh, mm, hmm, mhm, mm-hmm]
+
+  # Adjacent identical words are treated as a stutter and collapsed, except
+  # these, which are legitimately repeated in ordinary speech.
+  # Quote anything YAML would read as a boolean: no, yes, on, off, y, n.
+  repeatable: ["no", very, really, had, that, so, well]
+
+  # Informal → formal. Applied case-insensitively on word boundaries.
+  expand_contractions:
+    "'cause": because
+    "cause": because        # ASR usually drops the leading apostrophe
+    gonna: going to
+    wanna: want to
+    gotta: got to
+    oughta: ought to
+    kinda: kind of
+    sorta: sort of
+    outta: out of
+    lemme: let me
+    gimme: give me
+    dunno: do not know
+    "y'know": you know
+    "'em": them
+
+speakers:
+  # Style guide §4. Speaker + Number is the default form. NEVER descriptive or
+  # gender-based labels — that is an automatic 1/1.
+  label_format: "Speaker {n}:"
+  start_index: 1
+  blank_line_between_turns: true
+  # Numbering follows order of first appearance, not pyannote's arbitrary
+  # SPEAKER_xx ordering.
+
+  # Hint pyannote when you know the real count; null lets it decide.
+  expected_count: null
+
+diarization:
+  # community-1 is pyannote's current open-source pipeline and is notably better
+  # at speaker counting and assignment than the legacy 3.1 - which is the error
+  # class that actually costs review time (PLAN.md §1). Needs its own terms
+  # accepted at huggingface.co/pyannote/speaker-diarization-community-1.
+  # Legacy fallback: pyannote/speaker-diarization-3.1
+  model: pyannote/speaker-diarization-community-1
+
+
+# ---------------------------------------------------------------------------
+# CLOSED LIST. "Do not create a notation tag not listed below." — style guide §2.
+# There is NO crosstalk tag and NO silence tag in the transcription guide.
+# Do not add entries here without a matching line in docs/rev_style_guide.md.
+# ---------------------------------------------------------------------------
+tags:
+  # {t} is substituted with hh:mm:ss.
+  inaudible: "[inaudible {t}]"
+  foreign_language: "[foreign language {t}]"
+  # Not emitted by the pipeline — they need human ears (style guide §7).
+  # Listed so the review page can offer them as one-click insertions.
+  manual_only: ["(singing)", "(laughs)", "(laughing)", "(beep)", "(censored)"]
+
+confidence:
+  # Below this, replace the word with the inaudible tag.
+  # null = never auto-tag. This is the deliberate default: a wrongly placed
+  # inaudible is an ACCURACY error under the rubric, while a missed one costs
+  # the reviewer a single correction. Set a number only after calibrating on
+  # real files — start around 0.35 and check what it catches.
+  inaudible_threshold: null
+
+  # Below this, keep the word but mark it in the review page. Costs nothing to
+  # be generous here — it only tints text.
+  highlight_threshold: 0.65
+
+  # Words within this many seconds of a speaker change also get marked.
+  # Diarization boundaries are a known error cluster.
+  flag_near_speaker_change_seconds: 0.5
+
+  # Collapse runs of consecutive inaudible words into one tag.
+  merge_adjacent_inaudible: true
+
+spelling:
+  # Style guide §5 requires U.S. spelling, and en-ZA is the local default here,
+  # so this is a standing systematic error class.
+  #
+  # Flagged in the review page, NOT auto-corrected — British spelling is correct
+  # inside proper nouns ("Centre for Marine Research") and direct quotations.
+  #
+  # An exact-word map, not suffix regexes: "our$ -> or" would flag four, hour,
+  # your, tour, flour. Zero false positives matters more than coverage here.
+  # Append as you hit new ones — that is the intended way to use this list.
+  us_flags:
+    colour: color
+    colours: colors
+    behaviour: behavior
+    favour: favor
+    favourite: favorite
+    honour: honor
+    labour: labor
+    neighbour: neighbor
+    organise: organize
+    organised: organized
+    organisation: organization
+    realise: realize
+    realised: realized
+    recognise: recognize
+    recognised: recognized
+    analyse: analyze
+    analysed: analyzed
+    apologise: apologize
+    emphasise: emphasize
+    prioritise: prioritize
+    specialise: specialize
+    centre: center
+    centres: centers
+    metre: meter
+    metres: meters
+    theatre: theater
+    fibre: fiber
+    litre: liter
+    travelled: traveled
+    travelling: traveling
+    cancelled: canceled
+    cancelling: canceling
+    modelling: modeling
+    labelled: labeled
+    catalogue: catalog
+    dialogue: dialog
+    programme: program
+    defence: defense
+    offence: offense
+    licence: license
+    practise: practice
+    grey: gray
+    plough: plow
+    storey: story
+    aluminium: aluminum
+    whilst: while
+    amongst: among
+    learnt: learned
+    spelt: spelled
+    burnt: burned
+
+timestamps:
+  # The transcription style guide specifies NO interval rule — timestamps are a
+  # per-order customer preference. Set per job. Style guide §6.
+  mode: none                 # none | every_turn
+  format: "[{t}]"            # {t} = hh:mm:ss
+
+
+audio:
+  # Parakeet does 24 min single-pass; chunk below that with headroom.
+  chunk_minutes: 20
+  sample_rate: 16000
+
+  # Applied by --clean only. Off by default: on already-clean audio it is at
+  # best a no-op and can slightly hurt.
+  #   highpass=f=80   drops rumble, handling noise, aircon below the voice band
+  #   loudnorm        EBU R128 levelling - the big one for quiet, clipped or
+  #                   wildly uneven recordings (phone calls, far-field mics)
+  # Any ffmpeg -af chain works here. Tempting additions and why they are not
+  # defaults: afftdn (denoise) smears consonants, which costs more than the
+  # hiss it removes; speechnorm pumps on pauses.
+  clean_filter: "highpass=f=80,loudnorm=I=-16:TP=-1.5:LRA=11"

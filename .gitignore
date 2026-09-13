@@ -1,0 +1,28 @@
+# Audio and outputs never go in version control - size, and likely confidentiality.
+data/
+
+# Model weights / caches
+*.nemo
+*.ckpt
+models/
+.cache/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Secrets - HF_TOKEN lives in the environment, never in a file.
+# If you ever add a .env, it stays here.
+.env
+*.key
+
+# Claude desktop app scratch - files delivered into the chat land here
+Claude outputs/
+
+# Superseded drafts, kept locally for reference only. docs/PLAN.md supersedes
+# transcription-workflow-plan.md; claude-code-project-setup.md is fully executed.
+transcription-workflow-plan.md
+claude-code-project-setup.md
